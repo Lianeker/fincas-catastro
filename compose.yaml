@@ -1,0 +1,21 @@
+# PostgreSQL para la API. Usuario, contraseña y base coinciden con la DATABASE_URL por defecto
+# de la API (postgresql+psycopg://fincas:fincas@localhost:5432/fincas): son de desarrollo local.
+services:
+  bd:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fincas
+      POSTGRES_USER: fincas
+      POSTGRES_PASSWORD: fincas
+    ports:
+      - "5432:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fincas -d fincas"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  datos:
