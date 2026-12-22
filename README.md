@@ -1,5 +1,7 @@
 # Fincas sobre el Catastro
 
+[![CI](https://github.com/Lianeker/fincas-catastro/actions/workflows/ci.yml/badge.svg)](https://github.com/Lianeker/fincas-catastro/actions/workflows/ci.yml)
+
 Demo de gestión forestal: alta de fincas, cálculo de su superficie y cruce con las parcelas del Catastro.
 
 - `backend/fincas/`: geometría (`geometria.py`), cliente del Catastro (`catastro.py`), análisis (`analisis.py`), Parte A (`parte_a.py`) y API (`api.py`, `bd.py`).
@@ -10,8 +12,8 @@ Demo de gestión forestal: alta de fincas, cálculo de su superficie y cruce con
 
 ## Requisitos
 
-- Python 3.11 o posterior (probado con 3.12).
-- Node.js `^20.19.0` o `>=22.12.0` (probado con 24).
+- Python 3.11 o posterior (probado de 3.11 a 3.14).
+- Node.js `^20.19.0` o `>=22.12.0` (probado con 22 y 24).
 - Docker con Docker Compose.
 - Acceso a internet para el Catastro y los mapas. Los tests no lo necesitan.
 
@@ -99,6 +101,7 @@ Método y comprobaciones: [RESULTADOS.md](RESULTADOS.md).
 - Endpoints síncronos: FastAPI los ejecuta en hilos y la API atiende otras peticiones mientras espera al Catastro.
 - Errores siempre como `{"detail": "texto"}`; el 422 incluye todos los motivos.
 - Tests con SQLite en memoria y el Catastro simulado: sin Docker ni red.
+- Integración continua (GitHub Actions): tests en Python 3.11 a 3.14, con PROJ 9.5 y 9.8, y build de la interfaz. Un test compara el cálculo con `resultados.json`.
 - Vite reenvía `/api` a la API: un solo origen, sin CORS.
 - El formulario no preselecciona ningún CRS.
 
@@ -140,7 +143,7 @@ Método y comprobaciones: [RESULTADOS.md](RESULTADOS.md).
 | Fase 1.4: Parte A | 18:15 | 18:24 | 9 min |
 | Fase 2: API y PostgreSQL | 18:25 | 18:34 | 9 min |
 | Fase 3: interfaz | 18:46 | 19:56 | 1 h 10 min |
-| Fase 4: cierre | 19:56 | en curso | |
-| **Total** | | | **3 h 21 min**, más la fase 4 |
+| Fase 4: cierre | 19:56 | 21:43 | 1 h 47 min |
+| **Total** | | | **5 h 8 min** |
 
 La preparación del entorno y de las muestras, hecha en una sesión anterior, no se cronometró.
