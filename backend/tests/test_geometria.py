@@ -32,7 +32,7 @@ def motivos_de_rechazo(wkt, crs):
     return error.value.motivos
 
 
-def test_los_pinarejos_pasa_a_etrs89_con_la_transformacion_7():
+def test_pinarejos_a_etrs89():
     finca = preparar_finca(LOS_PINAREJOS, "EPSG:23030")
     assert finca.transformacion == "ED50 to ETRS89 (7)"
     assert finca.precision_m == 1.5
@@ -43,13 +43,13 @@ def test_los_pinarejos_pasa_a_etrs89_con_la_transformacion_7():
     assert all(abs(c - round(c)) < 0.01 for vertice in vertices for c in vertice)
 
 
-def test_sin_cambiar_de_datum_la_finca_quedaria_a_235_m():
+def test_sin_cambio_de_datum():
     finca = preparar_finca(LOS_PINAREJOS, "EPSG:23030")
     x, y = desde_etrs89(finca.geometria, "EPSG:25830").exterior.coords[0]
     assert math.dist((x, y), (577778.48, 4455865.50)) == pytest.approx(235.5, abs=0.1)
 
 
-def test_superficie_de_los_pinarejos_en_utm_y_geodesica():
+def test_superficie_pinarejos():
     finca = preparar_finca(LOS_PINAREJOS, "EPSG:23030")
     utm = area_utm_m2(finca.geometria, finca.huso)
     geodesica = area_geodesica_m2(finca.geometria)
@@ -68,7 +68,7 @@ def test_superficie_de_los_pinarejos_en_utm_y_geodesica():
         ("EPSG:4326", "Inverse of ETRS89 to WGS 84 (1)"),
     ],
 )
-def test_la_misma_finca_en_otros_sistemas_da_la_misma_superficie(crs, transformacion):
+def test_superficie_en_otros_crs(crs, transformacion):
     en_etrs89 = preparar_finca(LOS_PINAREJOS, "EPSG:23030").geometria
     wkt = shapely.to_wkt(desde_etrs89(en_etrs89, crs), rounding_precision=-1)
     finca = preparar_finca(wkt, crs)
@@ -76,19 +76,19 @@ def test_la_misma_finca_en_otros_sistemas_da_la_misma_superficie(crs, transforma
     assert area_utm_m2(finca.geometria, finca.huso) == pytest.approx(136_000, abs=1)
 
 
-def test_finca_dudosa_se_rechaza_por_dos_motivos():
+def test_finca_dudosa():
     sin_crs, cruzada = motivos_de_rechazo(FINCA_DUDOSA, None)
     assert sin_crs.startswith("Falta el sistema de coordenadas")
     assert "se cruza consigo mismo cerca del punto (578150, 4456150)" in cruzada
 
 
 @pytest.mark.parametrize("crs", [None, "", "   "])
-def test_sin_crs_se_rechaza_sin_suponer_ninguno(crs):
+def test_sin_crs(crs):
     [motivo] = motivos_de_rechazo(LOS_PINAREJOS, crs)
     assert motivo.startswith("Falta el sistema de coordenadas")
 
 
-def test_crs_desconocido_se_rechaza():
+def test_crs_desconocido():
     [motivo] = motivos_de_rechazo(LOS_PINAREJOS, "EPSG:99999")
     assert "No se reconoce el sistema de coordenadas «EPSG:99999»" in motivo
 
@@ -107,29 +107,29 @@ def test_crs_desconocido_se_rechaza():
          "se solapan"),
     ],
 )
-def test_geometrias_no_validas_se_rechazan_sin_repararlas(wkt, esperado):
+def test_geometria_no_valida(wkt, esperado):
     [motivo] = motivos_de_rechazo(wkt, "EPSG:25830")
     assert esperado in motivo
 
 
-def test_sin_transformacion_conocida_se_rechaza_en_vez_de_usar_ballpark():
+def test_sin_ballpark():
     # UTM sobre el elipsoide de ED50 pero sin datum: pyproj solo tendría una Ballpark
     [motivo] = motivos_de_rechazo(LOS_PINAREJOS, "+proj=utm +zone=30 +ellps=intl +units=m +no_defs")
     assert motivo.startswith("No hay una transformación precisa conocida")
 
 
-def test_latitud_y_longitud_al_reves_se_rechaza():
+def test_ejes_invertidos():
     wkt = "POLYGON ((40.25 -2.09, 40.25 -2.08, 40.26 -2.08, 40.25 -2.09))"
     [motivo] = motivos_de_rechazo(wkt, "EPSG:4258")
     assert "no cae en España" in motivo
 
 
 @pytest.mark.parametrize("longitud, huso", [(-18.1, 28), (-16.5, 28), (-7.62, 29), (-2.08, 30), (2.17, 31)])
-def test_huso_utm_segun_la_longitud(longitud, huso):
+def test_huso_utm(longitud, huso):
     assert huso_utm(longitud) == huso
 
 
-def test_los_huecos_restan_aunque_giren_en_el_mismo_sentido_que_el_exterior():
+def test_huecos_restan():
     exterior = [(-2.09, 40.24), (-2.08, 40.24), (-2.08, 40.25), (-2.09, 40.25)]  # antihorario
     hueco = [(-2.087, 40.243), (-2.083, 40.243), (-2.083, 40.247), (-2.087, 40.247)]  # también
     for area in (area_geodesica_m2, lambda g: area_utm_m2(g, 30)):
@@ -137,7 +137,7 @@ def test_los_huecos_restan_aunque_giren_en_el_mismo_sentido_que_el_exterior():
         assert con_hueco == pytest.approx(area(Polygon(exterior)) - area(Polygon(hueco)))
 
 
-def test_un_multipolygon_suma_sus_partes():
+def test_multipolygon():
     a = Polygon([(577000, 4455000), (577100, 4455000), (577100, 4455100), (577000, 4455100)])
     b = Polygon([(578000, 4455000), (578100, 4455000), (578100, 4455100), (578000, 4455100)])
     finca = preparar_finca(MultiPolygon([a, b]).wkt, "EPSG:25830")

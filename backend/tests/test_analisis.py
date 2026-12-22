@@ -28,7 +28,7 @@ def analizar_cuadrado(*parcelas, estado="ok", motivo=None):
     return analizar(preparar_finca(CUADRADO, "EPSG:25830"), Consulta(estado, motivo, parcelas))
 
 
-def test_los_pinarejos_cubierta_por_14_parcelas_que_suman_la_finca():
+def test_pinarejos_en_14_parcelas():
     finca = preparar_finca(LOS_PINAREJOS, "EPSG:23030")
     analisis = analizar(finca, leer_respuesta((MUESTRAS / "bbox-los-pinarejos-margen-300m.xml").read_bytes()))
     assert analisis.estado == "ok" and len(analisis.partes) == 14  # de las 99 del rectángulo
@@ -42,7 +42,7 @@ def test_los_pinarejos_cubierta_por_14_parcelas_que_suman_la_finca():
     assert enteras == {"16255A50900042", "16255A50900043"}
 
 
-def test_porcentajes_de_finca_y_de_parcela():
+def test_porcentajes():
     oeste = parcela("OESTE", rectangulo(499950, 4450000, 500050, 4450100))  # la mitad dentro
     este = parcela("ESTE", rectangulo(500050, 4450000, 500150, 4450100))
     analisis = analizar_cuadrado(oeste, este)
@@ -53,7 +53,7 @@ def test_porcentajes_de_finca_y_de_parcela():
         assert parte.superficie_parcela_m2 == pytest.approx(10_000, abs=0.01)
 
 
-def test_se_descartan_las_que_solo_tocan_el_borde_y_las_astillas():
+def test_descarta_bordes_y_astillas():
     dentro = parcela("DENTRO", CUADRADO)
     vecina = parcela("VECINA", rectangulo(500100, 4450000, 500200, 4450100))  # comparte un lado
     astilla = parcela("ASTILLA", rectangulo(500099.995, 4450000, 500200, 4450100))  # 0,5 m² dentro
@@ -62,13 +62,13 @@ def test_se_descartan_las_que_solo_tocan_el_borde_y_las_astillas():
     assert [p.refcat for p in analisis.partes] == ["DENTRO"]
 
 
-def test_si_el_catastro_no_cubre_la_finca_los_porcentajes_no_se_fuerzan():
+def test_cobertura_parcial():
     analisis = analizar_cuadrado(parcela("OESTE", rectangulo(500000, 4450000, 500050, 4450100)))
     assert sum(p.pct_finca for p in analisis.partes) == pytest.approx(50, abs=1e-4)
     assert analisis.sin_parcela_m2 == pytest.approx(5000, abs=0.01)
 
 
-def test_los_solapes_entre_parcelas_se_miden():
+def test_solapes():
     entera = parcela("ENTERA", CUADRADO)
     sur = parcela("SUR", rectangulo(500000, 4450000, 500100, 4450050))
     analisis = analizar_cuadrado(entera, sur)
@@ -76,7 +76,7 @@ def test_los_solapes_entre_parcelas_se_miden():
     assert analisis.solape_m2 == pytest.approx(5000, abs=0.01)
 
 
-def test_una_parcela_del_catastro_no_valida_se_corrige_y_se_avisa():
+def test_parcela_no_valida_se_corrige():
     pajarita = parcela("PAJARITA", "POLYGON ((500000 4450000, 500100 4450100, 500100 4450000, "
                                    "500000 4450100, 500000 4450000))")
     analisis = analizar_cuadrado(pajarita)
@@ -89,7 +89,7 @@ def test_una_parcela_del_catastro_no_valida_se_corrige_y_se_avisa():
     "estado, motivo, sin_parcela",
     [("vacio", "El Catastro no tiene parcelas en esta zona.", 10_000), ("fallida", "Sin conexión.", None)],
 )
-def test_sin_parcelas_la_finca_se_analiza_igual(estado, motivo, sin_parcela):
+def test_sin_parcelas(estado, motivo, sin_parcela):
     analisis = analizar_cuadrado(estado=estado, motivo=motivo)
     assert (analisis.estado, analisis.motivo, analisis.partes) == (estado, motivo, ())
     assert analisis.superficie_m2 == pytest.approx(10_000, abs=0.01)

@@ -20,7 +20,7 @@ def catastro_con_muestras():
     return httpx.Client(transport=httpx.MockTransport(responder))
 
 
-def test_el_comando_escribe_resultados_con_el_formato_del_enunciado(tmp_path, capsys):
+def test_formato_resultados(tmp_path, capsys):
     salida = tmp_path / "resultados.json"
     assert parte_a.main(["--salida", str(salida)], cliente=catastro_con_muestras()) == 0
     datos = json.loads(salida.read_text(encoding="utf-8"))
@@ -44,7 +44,15 @@ def test_el_comando_escribe_resultados_con_el_formato_del_enunciado(tmp_path, ca
     assert "ED50 to ETRS89 (7)" in capsys.readouterr().out
 
 
-def test_si_el_catastro_falla_no_se_escribe_nada(tmp_path, capsys):
+def test_reproduce_resultados_json(tmp_path):
+    # Muestras del mismo día que resultados.json: detecta cambios por versión de Python o de PROJ.
+    salida = tmp_path / "resultados.json"
+    assert parte_a.main(["--salida", str(salida)], cliente=catastro_con_muestras()) == 0
+    del_repositorio = json.loads(parte_a.SALIDA_POR_DEFECTO.read_text(encoding="utf-8"))
+    assert json.loads(salida.read_text(encoding="utf-8")) == del_repositorio
+
+
+def test_catastro_caido(tmp_path, capsys):
     salida = tmp_path / "resultados.json"
     caido = httpx.Client(transport=httpx.MockTransport(lambda peticion: httpx.Response(503)))
     assert parte_a.main(["--salida", str(salida)], cliente=caido) == 1

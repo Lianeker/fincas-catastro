@@ -56,7 +56,7 @@ def api():
         yield abrir
 
 
-def test_alta_lista_y_detalle_con_el_contrato_del_enunciado(api):
+def test_alta_lista_y_detalle(api):
     cliente = api()
     alta = cliente.post("/fincas", json=LOS_PINAREJOS)
     assert alta.status_code == 201
@@ -75,7 +75,7 @@ def test_alta_lista_y_detalle_con_el_contrato_del_enunciado(api):
     assert cliente.get("/fincas").json() == [{"id": finca["id"], "nombre": "Los Pinarejos", "superficie_ha": 13.6}]
 
 
-def test_finca_dudosa_se_rechaza_con_un_texto_y_sus_dos_motivos(api):
+def test_finca_dudosa(api):
     respuesta = api().post("/fincas", json={"nombre": "Dudosa", "geometria": FINCA_DUDOSA, "crs": None})
     assert respuesta.status_code == 422
     detalle = respuesta.json()["detail"]
@@ -95,13 +95,13 @@ def test_finca_dudosa_se_rechaza_con_un_texto_y_sus_dos_motivos(api):
         (["no", "es", "un", "objeto"], "tiene que ser un JSON con los campos"),
     ],
 )
-def test_entradas_no_validas_dan_422_con_un_texto(api, cuerpo, esperado):
+def test_entrada_no_valida(api, cuerpo, esperado):
     respuesta = api().post("/fincas", json=cuerpo)
     assert respuesta.status_code == 422
     assert esperado in respuesta.json()["detail"]
 
 
-def test_cuerpo_que_no_es_json(api):
+def test_cuerpo_no_json(api):
     respuesta = api().post("/fincas", content=b"{nombre: Los Pinarejos", headers={"Content-Type": "application/json"})
     assert (respuesta.status_code, respuesta.json()) == (422, {"detail": "El cuerpo de la petición no es un JSON válido."})
 
@@ -114,7 +114,7 @@ def test_cuerpo_que_no_es_json(api):
         (lento, "fallida", "El Catastro no ha respondido en 20 segundos."),
     ],
 )
-def test_sin_parcelas_del_catastro_la_finca_se_guarda_igual(api, catastro, estado, motivo):
+def test_catastro_vacio(api, catastro, estado, motivo):
     cliente = api(catastro)
     alta = cliente.post("/fincas", json=LOS_PINAREJOS)
     assert alta.status_code == 201
@@ -124,7 +124,7 @@ def test_sin_parcelas_del_catastro_la_finca_se_guarda_igual(api, catastro, estad
     assert cliente.get(f"/fincas/{finca['id']}").json()["capas"] == finca["capas"]
 
 
-def test_catastro_wfs_url_que_no_contesta(monkeypatch):
+def test_catastro_sin_respuesta(monkeypatch):
     """Lo que hará la revisión: apuntar CATASTRO_WFS_URL a un servicio que no responde."""
     with socket.socket() as servidor:  # acepta la conexión y nunca contesta
         servidor.bind(("127.0.0.1", 0))
@@ -139,16 +139,16 @@ def test_catastro_wfs_url_que_no_contesta(monkeypatch):
     ]
 
 
-def test_finca_que_no_existe_da_404(api):
+def test_finca_inexistente(api):
     respuesta = api().get("/fincas/99")
     assert (respuesta.status_code, respuesta.json()) == (404, {"detail": "No existe ninguna finca con el identificador 99."})
 
 
-def test_identificador_que_no_es_un_numero(api):
+def test_id_no_numerico(api):
     respuesta = api().get("/fincas/abc")
     assert respuesta.status_code == 422
     assert respuesta.json() == {"detail": "El identificador de la finca tiene que ser un número entero."}
 
 
-def test_lista_sin_fincas(api):
+def test_lista_vacia(api):
     assert api().get("/fincas").json() == []
