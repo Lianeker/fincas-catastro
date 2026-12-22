@@ -1,2 +1,5 @@
 # Finales de línea LF en el repositorio y en cada copia, también en Windows
 * text=auto eol=lf
+
+# Respuestas del Catastro guardadas tal cual llegaron, sin convertir sus finales de línea
+backend/tests/fixtures/*.xml -text
