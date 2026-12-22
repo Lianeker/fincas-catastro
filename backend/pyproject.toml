@@ -2,3 +2,7 @@
 testpaths = ["tests"]
 # Los tests importan el paquete fincas desde backend/ sin instalarlo
 pythonpath = ["."]
+filterwarnings = [
+    # Starlette 1.11 propone httpx2 para su TestClient; con httpx funciona igual y evita otra dependencia
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
