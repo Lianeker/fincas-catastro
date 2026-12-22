@@ -213,9 +213,20 @@ def area_geodesica_m2(geometria: Polygon | MultiPolygon) -> float:
 
 def area_utm_m2(geometria: Polygon | MultiPolygon, huso: int) -> float:
     """Superficie en el plano ETRS89 / UTM del huso (EPSG:25828 a 25831)."""
-    return shapely.transform(geometria, _a_utm(huso).transform, interleaved=False).area
+    return a_utm(geometria, huso).area
+
+
+def a_utm(geometria, huso: int):
+    """De longitud y latitud en ETRS89 a metros en ETRS89 / UTM del huso."""
+    return shapely.transform(geometria, _conversion(4258, 25800 + huso).transform, interleaved=False)
+
+
+def desde_utm(geometria, huso: int):
+    """De metros en ETRS89 / UTM del huso a longitud y latitud en ETRS89."""
+    return shapely.transform(geometria, _conversion(25800 + huso, 4258).transform, interleaved=False)
 
 
 @functools.cache
-def _a_utm(huso: int) -> Transformer:
-    return Transformer.from_crs(ETRS89, CRS.from_epsg(25800 + huso), always_xy=True)
+def _conversion(origen: int, destino: int) -> Transformer:
+    # Entre ETRS89 y su UTM no cambia el datum: es una conversión exacta
+    return Transformer.from_crs(CRS.from_epsg(origen), CRS.from_epsg(destino), always_xy=True)
